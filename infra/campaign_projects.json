@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "models": {
+    "haiku": {
+      "backend": "claude",
+      "model": "haiku",
+      "pool": "claude-subscription",
+      "concurrency": 3
+    },
+    "sonnet": {
+      "backend": "claude",
+      "model": "sonnet",
+      "pool": "claude-subscription",
+      "concurrency": 3
+    },
+    "opus-55": {
+      "backend": "claude",
+      "model": "claude-opus-5-5",
+      "pool": "claude-subscription",
+      "concurrency": 3
+    },
+    "luna": {
+      "backend": "codex",
+      "model": "gpt-6-luna",
+      "pool": "codex-subscription",
+      "concurrency": 3
+    },
+    "terra": {
+      "backend": "codex",
+      "model": "gpt-6.1-terra",
+      "pool": "codex-subscription",
+      "concurrency": 3
+    },
+    "astra": {
+      "backend": "codex",
+      "model": "gpt-6.2-astra",
+      "pool": "codex-subscription",
+      "concurrency": 3
+    },
+    "sol-high": {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "pool": "codex-subscription",
+      "concurrency": 3
+    }
+  },
+  "projects": {
+    "demo": {
+      "strategy": "demo",
+      "baseline": {
+        "name": "fixture",
+        "metric": 0.5
+      },
+      "metric": "fixture_score",
+      "direction": "maximize",
+      "parallel": 2,
+      "max_experiments": 3,
+      "strategy_timeout_s": 15,
+      "experiments": {
+        "fast": {
+          "kind": "command",
+          "description": "Quick independent comparison",
+          "timeout_s": 15,
+          "argv": [
+            "{python}",
+            "-m",
+            "infra.campaign.demo",
+            "{result}",
+            "0.66",
+            "0.15"
+          ],
+          "cwd": ".."
+        },
+        "slow": {
+          "kind": "command",
+          "description": "Slower independent comparison",
+          "timeout_s": 30,
+          "argv": [
+            "{python}",
+            "-m",
+            "infra.campaign.demo",
+            "{result}",
+            "0.58",
+            "8"
+          ],
+          "cwd": ".."
+        },
+        "followup": {
+          "kind": "command",
+          "description": "Follow up the quick comparison",
+          "timeout_s": 15,
+          "requires": [
+            "fast"
+          ],
+          "argv": [
+            "{python}",
+            "-m",
+            "infra.campaign.demo",
+            "{result}",
+            "0.71",
+            "0.15"
+          ],
+          "cwd": ".."
+        }
+      }
+    },
+    "synthetic-search": {
+      "baseline": {
+        "name": "Uniform blend",
+        "metric": 0.4736743220384328,
+        "description": "Average the softmax probabilities of four synthetic model members."
+      },
+      "metric": "balanced_accuracy",
+      "direction": "maximize",
+      "parallel": 2,
+      "max_experiments": 3,
+      "strategy_timeout_s": 600,
+      "routes": {
+        "strategy": "sonnet",
+        "planner": "sonnet",
+        "reviewer": "haiku",
+        "implementation": {
+          "simple": [
+            "haiku",
+            "sonnet"
+          ],
+          "intermediate": [
+            "sonnet"
+          ],
+          "complex": [
+            "sonnet"
+          ]
+        }
+      },
+      "experiments": {
+        "ensemble-search": {
+          "kind": "mlevolve",
+          "description": "Explore ensemble variants on the synthetic classification data.",
+          "profile": "mlevolve_campaign_example.yaml",
+          "bundle": "../outputs/example",
+          "steps": 4,
+          "parallel_nodes": 2,
+          "timeout_s": 1800
+        }
+      }
+    }
+  }
+}

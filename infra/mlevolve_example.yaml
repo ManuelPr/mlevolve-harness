@@ -1,0 +1,3 @@
+extends: mlevolve.yaml
+evaluation:
+  eval_script: scripts/example_evaluator.py

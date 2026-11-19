@@ -1,0 +1,8 @@
+extends: mlevolve_example.yaml
+backend: claude-cli
+backends:
+  claude_cli:
+    enabled: true
+    max_calls: 40
+    max_budget_usd_per_call: 0.30
+    max_cost_usd_per_run: 3.0

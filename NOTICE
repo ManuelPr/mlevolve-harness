@@ -1,0 +1,4 @@
+The search bridge integrates MLEvolve by InternScience and adapts portions of its
+search loop. Its upstream source and Apache 2.0 license are available at
+https://github.com/InternScience/MLEvolve. See licenses/MLEvolve.txt.
+The compatible upstream revision is f4a37b96c948bfed6564e62f3229e0b38e908d33.

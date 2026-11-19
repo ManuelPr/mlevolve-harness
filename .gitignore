@@ -1,0 +1,11 @@
+.venv/
+.deps/
+outputs/
+*.sqlite3*
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.pem
+auth.json
+campaign.local.json

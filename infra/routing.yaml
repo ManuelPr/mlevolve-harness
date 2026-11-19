@@ -1,0 +1,18 @@
+version: 1
+routes:
+  implement-sonnet: {backend: claude-subagent, agent: implement-sonnet}
+  debug-sonnet: {backend: claude-subagent, agent: implement-sonnet}
+  review-opus: {backend: claude-subagent, agent: review-opus}
+  analyze-haiku: {backend: claude-subagent, agent: analyze-haiku}
+codex:
+  enabled: true
+  bwrap: {enabled: true}
+  binary: codex
+  model_by_difficulty: {simple: gpt-6-luna, intermediate: gpt-6.1-terra, complex: gpt-6.1-terra}
+  effort_by_difficulty: {simple: low, intermediate: medium, complex: high}
+  allowed_models: [gpt-6-luna, gpt-6.1-terra]
+  extra_config:
+    - 'approval_policy="never"'
+    - 'sandbox_workspace_write.network_access=false'
+    - 'web_search="disabled"'
+  run_root: outputs/codex_runs

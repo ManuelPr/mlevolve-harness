@@ -1,0 +1,4 @@
+workers:
+  implement-sonnet: {model: sonnet}
+  review-opus: {model: opus}
+  analyze-haiku: {model: haiku}

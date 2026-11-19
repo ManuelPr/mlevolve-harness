@@ -1,0 +1,104 @@
+# MLEvolve bridge configuration (stage 2). Paths relative to the repo root unless absolute.
+# Everything here is deliberately small: smoke-test limits, no defaults of 500 steps / 12 h.
+version: 1
+
+paths:
+  upstream: auto   # .deps/MLEvolve or MLEVOLVE_UPSTREAM
+  upstream_commit: f4a37b9
+  engine_python: auto
+  runs_root: outputs/mlevolve_runs                      # gitignored (outputs/)
+
+limits:
+  steps: 3                 # total nodes incl. debug nodes (upstream agent.steps)
+  wall_clock_s: 900        # enforced by our runner (upstream never stops on time_limit)
+  parallel_workers: 1
+  max_retries: 2           # backend retries on schema/transport failure
+  max_debug_depth: 2
+  exec_timeout_s: 120      # per node execution
+  initial_drafts: 1
+  max_consecutive_failures: 3
+  stagger_s: 0             # upstream sleeps 10 s between deferred drafts
+
+task:
+  maximize: true           # balanced accuracy, declared by the task (no LLM direction call)
+
+features:                  # documented switches, all off for now
+  gpu: false               # CUDA_VISIBLE_DEVICES="" in the sandbox, no GPU nodes bound
+  slurm: false
+  cold_start: false        # MLE-bench knowledge base, useless here
+  submission_fusion: false # utils/submission_fusion_utils.py is never run (fuses outside our evaluator)
+  grading_server: false    # replaced by the frozen evaluator
+  evolution: false
+  fusion: false
+  aggregation: false
+  data_leakage_llm: false  # leakage excluded structurally (no score labels in the sandbox)
+  diff_mode: false         # base coder only in this phase
+  stepwise: false
+  global_memory: true
+
+memory:
+  embedding: "hash:256"
+  project_python: auto
+
+engine:                    # upstream tree-search knobs for the smoke configuration
+  num_drafts: 1
+  num_improves: 2
+  num_bugs: 1
+  back_debug_depth: 2
+  max_improve_failure: 0
+  top_candidates_size: 5
+  time_limit_s: 900        # scales upstream schedules; equals wall_clock_s
+  seed: 42
+
+sandbox:
+  python: auto
+  ro_prefixes: auto  # current virtualenv
+  cpus: 1
+  max_output_chars: 200000
+  cpu_seconds: 300         # prlimit --cpu inside bwrap
+  task_constraints:
+    - "No network access. CPU only (no GPU). Do not install packages."
+    - "Only numpy, pandas, scikit-learn and scipy are available."
+    - "Each run must finish within about two minutes."
+    - "Read data from ./input/, write ./submission/submission.csv, temp files in ./working/."
+
+evaluation:
+  review_mode: deterministic   # deterministic | llm. The frozen evaluator overrides the metric either way.
+  eval_timeout_s: 60
+
+roles:                         # role -> route name (infra/routing.yaml). Aliases come from workers.yaml.
+  default_route: implement-sonnet   # unknown role at runtime (tests fail loudly instead)
+  answer_without_llm: [metric_direction, task_clean]
+  routes:
+    draft: implement-sonnet
+    improve: implement-sonnet
+    evolution: implement-sonnet
+    fusion: implement-sonnet
+    aggregation: implement-sonnet
+    coder: implement-sonnet
+    planner: implement-sonnet
+    debug: debug-sonnet
+    code_review: review-opus
+    data_leakage: review-opus
+    result_parse: analyze-haiku
+    metric_direction: analyze-haiku
+    task_clean: analyze-haiku
+
+backend: mock                  # mock | claude-cli
+backends:
+  mock: {enabled: true}
+  claude_cli:
+    enabled: false             # enabled by an explicit backend profile
+    binary: claude             # env MLEVOLVE_CLAUDE_BIN overrides (tests use a fake binary)
+    max_calls: 30              # hard per-run budget (attempts, retries included)
+    timeout_s: 600
+    max_cost_usd_per_run: 1.0  # cumulative api-equivalent cost (total_cost_usd); next call refused once reached
+    max_budget_usd_per_call: 0.05   # passed to the CLI per call
+    max_turns: 1               # passed to the CLI per call
+    allowed_aliases: [haiku, sonnet]   # any other resolved alias (opus, fable) is refused, run stops
+    alias_override: null       # when set, every route uses this alias (still checked against allowed_aliases)
+  codex:
+    enabled: false             # Codex routes are disabled (usage limit, reads not isolated)
+
+strategy:
+  model: null                  # future headless strategic orchestrator; env MLEVOLVE_STRATEGY_MODEL wins; never hardcoded
